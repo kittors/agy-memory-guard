@@ -13,7 +13,8 @@ import {
   listArchives,
   restartSidecarProcess,
   restoreBrainArchive,
-  scanFdHotspots
+  scanFdHotspots,
+  terminateSessionTaskProcess
 } from '../lib/healer.mjs';
 import { resolvePaths } from '../lib/paths.mjs';
 
@@ -128,6 +129,34 @@ test('restartSidecarProcess strictly allows only LS-managed third-party sidecars
   const okRes = restartSidecarProcess({ pid: 301, rawProcs, currentPid: 300, killFn: fakeKill });
   assert.equal(okRes.ok, true);
   assert.deepEqual(killed, [[301, 'SIGTERM']]);
+});
+
+test('terminateSessionTaskProcess strictly permits only LS-descendant user tasks and blocks core/sidecar/external procs', () => {
+  const rawProcs = [
+    { pid: 100, ppid: 1, args: '/Applications/Antigravity.app/Contents/MacOS/Antigravity' },
+    { pid: 200, ppid: 100, args: '/Applications/Antigravity.app/Contents/Resources/bin/language_server --standalone' },
+    { pid: 210, ppid: 100, args: '/Applications/Antigravity.app/Contents/Frameworks/Antigravity Helper (Renderer)' },
+    { pid: 300, ppid: 200, args: 'Antigravity Helper --import=file:///x/sidecar_sdk/register_loader.js main.mjs' },
+    { pid: 301, ppid: 300, args: 'top -l 1' },
+    { pid: 320, ppid: 200, args: 'node /Users/x/.gemini/config/plugins/agy-fast/dist/mcp-server.mjs' },
+    { pid: 400, ppid: 200, args: 'zsh -c uv run python tts.py' },
+    { pid: 401, ppid: 400, args: 'python3 tts.py' },
+    { pid: 900, ppid: 1, args: 'python3 external_unrelated.py' }
+  ];
+  const killed = [];
+  const fakeKill = (pid, sig) => killed.push([pid, sig]);
+
+  // Must block LS, main, renderer, self, self child, MCP, and external process
+  for (const blockedPid of [100, 200, 210, 300, 301, 320, 900]) {
+    const res = terminateSessionTaskProcess({ pid: blockedPid, rawProcs, currentPid: 300, killFn: fakeKill });
+    assert.equal(res.ok, false, `PID ${blockedPid} must be blocked`);
+  }
+  assert.equal(killed.length, 0);
+
+  // Must permit genuine session task descendant under LS
+  const okRes = terminateSessionTaskProcess({ pid: 401, rawProcs, currentPid: 300, killFn: fakeKill });
+  assert.equal(okRes.ok, true);
+  assert.deepEqual(killed, [[401, 'SIGTERM']]);
 });
 
 test('cleanOrphanSidecars, cleanOldSpills, and inspectHooksHealth enforce guardrails', async () => {

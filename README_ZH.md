@@ -38,6 +38,7 @@
 | **空闲 PNG 与 CLI 数据库句柄洪泛** | 空闲 `brain/` 目录残留数千张截图，以及陈旧 `antigravity-cli/*.db` 持续占用 `kqueue` 句柄逼近 10,240 上限 | 自动将空闲超 6 小时的海量 PNG 与超 48 小时的陈旧 CLI 数据库无损打包归档至 `~/.gemini/archive/`，校验完整性后释放句柄，支持随时还原 |
 | **Electron 界面窗口 V8 堆内存滞留** | 多窗口切换与长对话后，页面残留闭包与大对象持续占据渲染器内存 | 通过本地 Electron 调试通道（`DevToolsActivePort`）触发原生 `HeapProfiler.collectGarbage`，零刷新、零中断温和释放闲置堆内存 |
 | **第三方插件泄漏与孤儿进程滞留** | 残留 `PPID=1` 孤儿服务或高频 `ListConversations` 轮询风暴消耗内存与 CPU | 自动回收滞留孤儿进程，持续追踪各插件内存与后台请求速率，并支持对单个异常后台服务执行安全隔离重启 |
+| **会话派生重型子任务失控** | 会话终端启动的本地模型（MLX/PyTorch）、编译测试或常驻前端开发服把整棵进程树顶爆至 15+ GB | 沿 `Antigravity` 与 `language_server` 递归归因全部后代进程，拆分显示「本体」与「会话派生任务」（与系统监控对齐），精准点名预警并支持用户手动二次确认安全停止 |
 
 ## 架构设计
 
@@ -154,6 +155,7 @@ agy plugin validate "$PLUGIN_DIR" --strict
 | `default_gogc` | `"50"` | Go 垃圾回收积极度（数值越小回收越早，可选 `35` / `50` / `75` / `100`） |
 | `ls_mem_warn_mb` | `3200` | 核心引擎内存预警阈值（MB） |
 | `ls_mem_crit_mb` | `4500` | 核心引擎高危内存阈值（MB） |
+| `task_mem_warn_mb` / `task_mem_crit_mb` | `2500` / `6000` | 会话派生任务组内存预警与高危阈值（MB） |
 | `ls_fds_warn` / `ls_fds_crit` | `3000` / `4500` | 核心引擎打开文件数预警与高危阈值 |
 | `brain_idle_hours` | `6` | 会话目录进入空闲归档资格的最小闲置小时数 |
 | `brain_png_archive_threshold` | `250` | 触发空闲会话图片无损归档的最小 PNG 数量 |

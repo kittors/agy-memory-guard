@@ -90,6 +90,7 @@ test('startSidecarServer enforces token auth, serves panel & settings views, and
     async runSafeAutoHeal() { return { orphansCleaned: [], brainArchived: [], cliArchived: { archivedCount: 0 }, spillsRemoved: 0 }; },
     async healLauncher() { return { ok: true, gomemlimit: '2560MiB', gogc: '50' }; },
     async restartSidecar() { return { ok: true, message: 'restarted' }; },
+    async stopSessionTask(pid) { return { ok: true, pid: Number(pid), message: 'stopped' }; },
     async archiveConversation() { return { ok: true, archived: [] }; },
     async restoreArchive() { return { ok: true, restoredCount: 5 }; },
     async toggleLaunchAgent() { return { ok: true }; },
@@ -119,6 +120,8 @@ test('startSidecarServer enforces token auth, serves panel & settings views, and
     assert.match(panelHtml, /sn-seg/);
     assert.match(panelHtml, /sn-ld-arc/);
     assert.match(panelHtml, /sn-ld-matrix/);
+    assert.match(panelHtml, /id="task-group"/);
+    assert.match(panelHtml, /\/api\/action\/stop-task/);
     assert.doesNotMatch(panelHtml, /mg-toast|btn-goto-settings-1|sync-clock|chart-count/);
     assert.doesNotMatch(panelHtml, /id="btn-theme"/);
     assert.doesNotMatch(panelHtml, /<select\b/i);
@@ -177,6 +180,14 @@ test('startSidecarServer enforces token auth, serves panel & settings views, and
     });
     assert.equal(gcRes.status, 200);
     assert.equal((await gcRes.json()).reclaimedUsedMb, 42.5);
+
+    const stopTaskRes = await fetch(`http://127.0.0.1:${server.port}/api/action/stop-task`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-sidecar-token': 'mg-secret-token' },
+      body: JSON.stringify({ pid: 401 })
+    });
+    assert.equal(stopTaskRes.status, 200);
+    assert.equal((await stopTaskRes.json()).pid, 401);
   } finally {
     await server.close();
     rmSync(dir, { recursive: true, force: true });

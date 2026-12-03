@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  classifySessionTask,
   computeGrowthSlopeMbPerHour,
   countRecentListConvRpmFromTail,
   evaluateHealth,
+  extractSessionTasks,
   parseEtimeSec,
   parseLsLsofOutput,
   parsePsOutput,
@@ -104,4 +106,54 @@ test('evaluateHealth classifies HEALTHY, WARN, and CRITICAL properly', () => {
   assert.equal(crit.status, 'CRITICAL');
   assert.ok(crit.criticals.length >= 3);
   assert.ok(crit.warnings.length >= 4);
+
+  const taskCrit = evaluateHealth({
+    language_server: { mem_mb: 1200, total_fds: 900, closed_sockets: 0, max_dup_db: 2 },
+    rpc_listconv_rpm: 4,
+    renderers: { max_mb: 1200 },
+    sidecars: [],
+    session_tasks: { total_mb: 11264, count: 2, items: [{ name: '本地 AI 模型推理 (MLX)', mem_mb: 10800 }] },
+    swap: { used_mb: 2000 },
+    hooks_health: { ok: true, issue: '' }
+  }, DEFAULT_CONFIG);
+  assert.equal(taskCrit.status, 'CRITICAL');
+  assert.ok(taskCrit.criticals.some(m => m.includes('会话派生任务内存过高') && m.includes('MLX')));
+});
+
+test('classifySessionTask and extractSessionTasks attribute full process tree without self or sidecar bleed', () => {
+  assert.equal(classifySessionTask('uv run --with mlx-audio python run.py').name, '本地 AI 模型推理 (MLX)');
+  assert.equal(classifySessionTask('node /Users/x/Developer/demo-web/node_modules/.bin/vite').name, '前端开发服务（demo-web）');
+  assert.equal(classifySessionTask('node /Users/x/Developer/work/demo-pnpm/node_modules/.bin/../.pnpm/vite@6.4.2_@types+node@24.12.2/node_modules/vite/bin/vite.js').name, '前端开发服务（demo-pnpm）');
+  assert.equal(classifySessionTask('/go/pkg/tool/darwin_arm64/compile -o a.o').name, 'Go 编译与测试');
+  assert.equal(classifySessionTask('ffmpeg -i a.wav b.mp3').name, '音视频处理 (ffmpeg)');
+
+  const procs = [
+    { pid: 100, ppid: 1, mem_mb: 150, rss_mb: 120, cmprs_mb: 30, etime: '04:00:00', age_sec: 14400, args: '/Applications/Antigravity.app/Contents/MacOS/Antigravity' },
+    { pid: 200, ppid: 100, mem_mb: 1400, rss_mb: 900, cmprs_mb: 500, etime: '04:00:00', age_sec: 14400, args: '/Applications/Antigravity.app/Contents/Resources/bin/language_server --standalone' },
+    { pid: 210, ppid: 100, mem_mb: 22, rss_mb: 18, cmprs_mb: 4, etime: '04:00:00', age_sec: 14400, args: '/Applications/Antigravity.app/Contents/Frameworks/Antigravity Helper --type=utility' },
+    { pid: 300, ppid: 200, mem_mb: 55, rss_mb: 45, cmprs_mb: 10, etime: '01:00:00', age_sec: 3600, args: 'Antigravity Helper --import=file:///x/sidecar_sdk/register_loader.js main.mjs' },
+    { pid: 301, ppid: 300, mem_mb: 80, rss_mb: 80, cmprs_mb: 0, etime: '00:01', age_sec: 1, args: 'top -l 1 -stats pid,mem,cmprs' },
+    { pid: 400, ppid: 200, mem_mb: 2, rss_mb: 2, cmprs_mb: 0, etime: '07:00', age_sec: 420, args: 'zsh -c uv run --with mlx-audio python tts.py' },
+    { pid: 401, ppid: 400, mem_mb: 45, rss_mb: 30, cmprs_mb: 15, etime: '07:00', age_sec: 420, args: 'uv run --with mlx-audio python tts.py' },
+    { pid: 402, ppid: 401, mem_mb: 9200, rss_mb: 6000, cmprs_mb: 3200, etime: '06:58', age_sec: 418, args: '/Users/x/.cache/uv/bin/python tts_mlx.py' },
+    { pid: 500, ppid: 200, mem_mb: 460, rss_mb: 300, cmprs_mb: 160, etime: '02:50:00', age_sec: 10200, args: 'node /Users/x/Developer/my-app/node_modules/.bin/vite' },
+    { pid: 999, ppid: 1, mem_mb: 2500, rss_mb: 2000, cmprs_mb: 500, etime: '04:00:00', age_sec: 14400, args: 'com.apple.Virtualization.VirtualMachine' }
+  ];
+
+  const out = extractSessionTasks(procs, {
+    lsPid: 200,
+    agMainPid: 100,
+    knownPids: new Set([100, 200, 300]),
+    selfPid: 300
+  });
+
+  // Total includes zsh(2) + uv(45) + python(9200) + vite(460) = 9707 MB; excludes self top(80), helper(22), and external VM(2500)
+  assert.equal(out.total_mb, 9707);
+  assert.equal(out.extra_helper_mb, 22);
+  assert.equal(out.items.length, 3);
+  assert.equal(out.items[0].pid, 402);
+  assert.equal(out.items[0].stoppable, true);
+  assert.equal(out.items[1].pid, 500);
+  assert.equal(out.items[1].name, '前端开发服务（my-app）');
+  assert.ok(!out.items.some(i => i.pid === 301 || i.pid === 999));
 });

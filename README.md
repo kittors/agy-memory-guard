@@ -38,6 +38,7 @@ Long-running **Antigravity 2.0** sessions on macOS can gradually accumulate swap
 | **Idle PNG & CLI SQLite FD floods** | Thousands of screenshots in idle `brain/` folders and stale `antigravity-cli/*.db` files exhaust `kqueue` FDs (10,240 limit) | Losslessly compresses idle PNG dumps (>6h idle) and stale CLI DBs (>48h idle) into `~/.gemini/archive/` with integrity verification and one-click restore |
 | **Electron Renderer V8 heap retention** | Detached closures and large UI buffers stay resident across open windows | Triggers native Chromium `HeapProfiler.collectGarbage` via local Electron CDP (`DevToolsActivePort`) with zero page reloads and zero session disruption |
 | **Leaking third-party sidecars & orphans** | Stray `PPID=1` sidecars or polling loops (`ListConversations` RPC storms) drain RAM and CPU | Automatically reaps stale `PPID=1` orphans, tracks per-sidecar memory and RPC rates, and allows safe isolated single-sidecar restarts |
+| **Heavy session-spawned child tasks** | Local AI models (MLX/PyTorch), `go test`, or long-lived `vite` servers under `language_server` push total process-tree RAM past 15+ GB | Recursively attributes the full Antigravity descendant process tree into a dedicated **Session Tasks** breakdown (matching macOS Activity Monitor), alerts by exact culprit, and offers safe two-step manual stop |
 
 ## Architecture
 
@@ -156,6 +157,7 @@ All settings are stored atomically in `~/.gemini/antigravity/memory-guard/config
 | `default_gogc` | `"50"` | Go garbage collector target percentage (`35` / `50` / `75` / `100`) |
 | `ls_mem_warn_mb` | `3200` | Core engine memory warning threshold (MB) |
 | `ls_mem_crit_mb` | `4500` | Core engine critical memory threshold (MB) |
+| `task_mem_warn_mb` / `task_mem_crit_mb` | `2500` / `6000` | Session-spawned child task group warning and critical memory thresholds (MB) |
 | `ls_fds_warn` / `ls_fds_crit` | `3000` / `4500` | Core engine open file-descriptor warning and critical thresholds |
 | `brain_idle_hours` | `6` | Minimum idle duration (hours) before a session's PNG dump becomes eligible for lossless archiving |
 | `brain_png_archive_threshold` | `250` | Minimum PNG file count in an idle session folder to trigger lossless archiving |
