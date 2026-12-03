@@ -1,6 +1,6 @@
 {
   "name": "agy-memory-guard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "license": "MIT",
   "description": "Antigravity plugin for real-time memory and file-descriptor leak prevention, lossless idle archiving, Go GOMEMLIMIT enforcement, and gentle Renderer V8 GC.",

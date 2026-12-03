@@ -5,6 +5,12 @@ All notable changes to **Memory Guard (`agy-memory-guard`)** will be documented 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-03
+
+- feat(tasks): track full Antigravity process tree, alert heavy session tasks, and support safe manual stop (b97e5b4)
+- docs: add complete Antigravity install guides and install/uninstall scripts (b65198d)
+- fix(ci): expand repository slug in generated release install command (2ea9065)
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

@@ -4,7 +4,7 @@
     "main.mjs"
   ],
   "env": {
-    "AGY_MEMORY_GUARD_VERSION": "0.1.0",
+    "AGY_MEMORY_GUARD_VERSION": "0.2.0",
     "NODE_USE_ENV_PROXY": "0"
   },
   "restart_policy": "always",

@@ -1,7 +1,7 @@
 {
   "name": "agy-memory-guard",
   "displayName": "Memory Guard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Real-time Antigravity memory & file-descriptor leak prevention: lossless archiving of idle PNG/DB floods, Go GOMEMLIMIT guard, gentle Renderer V8 GC, orphan cleanup, and per-plugin leak tracking without interrupting active sessions.",
   "logo": "assets/logo.svg",
   "author": "kittors",
