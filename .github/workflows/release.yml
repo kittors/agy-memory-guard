@@ -125,7 +125,7 @@ jobs:
             echo '```bash'
             echo 'PLUGIN_DIR="$HOME/.gemini/config/plugins/agy-memory-guard"'
             echo 'mkdir -p "$PLUGIN_DIR"'
-            echo "curl -fsSL \"https://github.com/\${GITHUB_REPOSITORY}/releases/download/${TAG}/agy-memory-guard-${TAG}.tar.gz\" | tar -xz -C \"\$PLUGIN_DIR\" --strip-components=1"
+            echo "curl -fsSL \"https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/agy-memory-guard-${TAG}.tar.gz\" | tar -xz -C \"\$PLUGIN_DIR\" --strip-components=1"
             echo '```'
             echo ""
             echo "### Changes"
