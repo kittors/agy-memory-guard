@@ -1,0 +1,15 @@
+{
+  "name": "agy-memory-guard",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Antigravity plugin for real-time memory and file-descriptor leak prevention, lossless idle archiving, Go GOMEMLIMIT enforcement, and gentle Renderer V8 GC.",
+  "author": "kittors",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node sidecars/memory-guard/main.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

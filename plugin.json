@@ -1,0 +1,18 @@
+{
+  "name": "agy-memory-guard",
+  "displayName": "Memory Guard",
+  "version": "0.1.0",
+  "description": "Real-time Antigravity memory & file-descriptor leak prevention: lossless archiving of idle PNG/DB floods, Go GOMEMLIMIT guard, gentle Renderer V8 GC, orphan cleanup, and per-plugin leak tracking without interrupting active sessions.",
+  "logo": "assets/logo.svg",
+  "author": "kittors",
+  "homepage": "https://github.com/kittors/agy-memory-guard",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kittors/agy-memory-guard.git"
+  },
+  "suggestedPrompts": [
+    "检查当前 Antigravity 内存、句柄和各插件的资源占用趋势",
+    "扫描并无损归档空闲会话里的海量拆帧 PNG 和陈旧 CLI 数据库",
+    "对 Antigravity 渲染窗口执行一次温和的 V8 垃圾回收并对比前后堆内存"
+  ]
+}
