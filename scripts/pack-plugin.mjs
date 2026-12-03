@@ -18,6 +18,8 @@ const BUNDLE_ITEMS = [
   'README.md',
   'README_ZH.md',
   'CHANGELOG.md',
+  'install.sh',
+  'uninstall.sh',
   'assets',
   'lib',
   'sidecars',

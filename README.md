@@ -80,17 +80,42 @@ Memory Guard is engineered around four hard invariants:
 3. **Never deletes user history destructively**: Idle media and stale CLI databases are always losslessly archived to `~/.gemini/archive/` with verification and one-click restore.
 4. **Zero self-bloat**: Pure Node.js with zero third-party runtime dependencies, zero `ListConversations` RPC calls, zero SQLite opens, and automatic polling pause when the panel is hidden.
 
-## Installation
+## Installation (Antigravity 2.0)
 
 ### Requirements
 
 - **OS**: macOS (Apple Silicon or Intel)
 - **Runtime**: Node.js `>= 20.0.0`
-- **Host**: Antigravity 2.0
+- **Host**: Antigravity 2.0 (installed and launched at least once)
 
-### Option 1: Install from GitHub Release (Recommended)
+### Option 1: Send to Antigravity Agent for Automatic Install (Recommended)
 
-Download and unpack the latest pre-built plugin archive directly into Antigravity's plugin directory:
+Paste the following prompt directly into an **Antigravity** conversation:
+
+> Please install Memory Guard (`agy-memory-guard`) from https://github.com/kittors/agy-memory-guard . Download the latest GitHub Release archive, verify its SHA-256 checksum, install it into `~/.gemini/config/plugins/agy-memory-guard`, and validate it with `agy plugin validate ~/.gemini/config/plugins/agy-memory-guard --strict`. Preserve all existing plugins, settings, and conversations, do not force-quit Antigravity, and share the `[Memory Guard](customization://agy-memory-guard)` management link once done.
+
+### Option 2: Install via Official `agy` CLI or `install.sh`
+
+Clone the repository (or unzip a package from [Releases](https://github.com/kittors/agy-memory-guard/releases)) and install into Antigravity:
+
+```bash
+git clone https://github.com/kittors/agy-memory-guard.git
+cd agy-memory-guard
+
+# Recommended: install via Antigravity's official CLI
+agy plugin install .
+
+# Or run the bundled zero-dependency installer (copies into ~/.gemini/config/plugins/agy-memory-guard)
+sh ./install.sh
+```
+
+For plugin contributors who want live edits from their checkout, symlink instead of copying:
+
+```bash
+sh ./install.sh --link
+```
+
+### Option 3: One-Line Install from GitHub Release (No Git Required)
 
 ```bash
 PLUGIN_DIR="$HOME/.gemini/config/plugins/agy-memory-guard"
@@ -101,24 +126,25 @@ LATEST_TAG=$(curl -fsSL https://api.github.com/repos/kittors/agy-memory-guard/re
 
 curl -fsSL "https://github.com/kittors/agy-memory-guard/releases/download/${LATEST_TAG}/agy-memory-guard-${LATEST_TAG}.tar.gz" \
   | tar -xz -C "$PLUGIN_DIR" --strip-components=1
+
+agy plugin validate "$PLUGIN_DIR" --strict
 ```
 
-Restart Antigravity (or reload plugins in the Plugins Manager). Memory Guard will appear in your conversation titlebar and under **Settings -> Memory Guard**.
+### Enabling & Opening in Antigravity
 
-### Option 2: Install from Source (For Contributors)
+1. **Verify discovery**: Open **Customizations** in the left sidebar of Antigravity (or run `agy plugin list`) and confirm **Memory Guard** (`agy-memory-guard`) is enabled.
+2. **Load the Sidecar**: After finishing your active task, restart Antigravity once so the `memory-guard` sidecar starts automatically.
+3. **Where to use it**:
+   - **Titlebar quick toggle**: Click the chip-pulse icon to the left of `⋮` in the conversation titlebar to open or collapse the right-hand **Memory Guard** pane.
+   - **Native Settings menu**: Open Antigravity **Settings -> Memory Guard** (directly below **Browser**), or click the gear icon inside the right-hand pane.
+   - **Agent Skill**: Ask Antigravity directly in chat (for example, *"Check Antigravity memory and FD health"* or *"Run gentle Renderer V8 GC"*).
 
-```bash
-git clone https://github.com/kittors/agy-memory-guard.git
-ln -s "$(pwd)/agy-memory-guard" "$HOME/.gemini/config/plugins/agy-memory-guard"
-```
+> **Note on CDP Debugging Port**: Core memory/FD telemetry, lossless idle archiving & restore, `GOMEMLIMIT` launcher protection, orphan cleanup, and the auxiliary sidecar pane work out of the box. Per-window gentle V8 GC, the native titlebar button, and native **Settings -> Memory Guard** menu integration additionally connect to Antigravity's local Electron CDP port (`DevToolsActivePort`), which is automatically enabled when launching via Powertools or with `--remote-debugging-port`.
 
-Verify your setup locally:
+### Upgrading & Uninstalling
 
-```bash
-cd agy-memory-guard
-npm run verify
-npm test
-```
+- **Upgrade**: Re-run Option 1 or Option 3 (or `git pull` when symlinked). All settings (`~/.gemini/antigravity/memory-guard/config.json`) and lossless archives (`~/.gemini/archive/`) are stored outside the plugin directory and are always preserved.
+- **Uninstall**: Remove **Memory Guard** from Antigravity **Customizations** (or run `agy plugin uninstall agy-memory-guard` / `sh ./uninstall.sh --keep-config`). Uninstalling never touches your conversations, archives, or other plugins.
 
 ## Configuration
 
@@ -206,6 +232,8 @@ agy-memory-guard/
 ├── test/                          # Unit & integration tests (node:test)
 ├── CHANGELOG.md
 ├── LICENSE
+├── install.sh                     # Zero-dependency macOS installer (--copy / --link)
+├── uninstall.sh                   # Clean uninstaller (--keep-config supported)
 ├── package.json
 └── plugin.json
 ```

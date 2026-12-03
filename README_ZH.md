@@ -78,17 +78,42 @@ Antigravity 主窗口（原生界面集成）
 3. **绝不破坏性删除历史记录**：所有清理均为无损归档加完整性校验，并保留一键还原入口。
 4. **插件自身零膨胀**：纯原生 Node.js 零外部依赖，零 `ListConversations` RPC 调用、零 SQLite 文件打开、面板隐藏即自动暂停轮询。
 
-## 快速安装
+## 安装到 Antigravity 2.0
 
 ### 运行环境要求
 
 - **系统**：macOS（Apple Silicon 或 Intel）
 - **运行时**：Node.js `>= 20.0.0`
-- **宿主**：Antigravity 2.0
+- **宿主**：已安装并至少启动过一次 Antigravity 2.0
 
-### 方式一：从 GitHub Release 一键安装（推荐）
+### 方式一：发给 Antigravity 对话自动安装（最推荐）
 
-直接拉取最新预打包插件压缩包并解压至 Antigravity 插件目录：
+把下面这段话直接发给 **Antigravity** 任意会话即可自动完成下载、校验与安装：
+
+> 请帮我安装 Memory Guard 插件：https://github.com/kittors/agy-memory-guard 。从 GitHub Releases 下载最新版本压缩包并校验 SHA-256，安装到 `~/.gemini/config/plugins/agy-memory-guard`，运行 `agy plugin validate ~/.gemini/config/plugins/agy-memory-guard --strict` 确认通过。保留其他插件、配置与聊天记录，不要强制退出当前客户端，完成后给我插件管理入口并提醒我何时重启生效。
+
+### 方式二：使用官方 `agy plugin` CLI 或 `install.sh` 安装
+
+克隆本仓库（或从 [Releases](https://github.com/kittors/agy-memory-guard/releases) 下载 ZIP 解压）后在目录中执行：
+
+```bash
+git clone https://github.com/kittors/agy-memory-guard.git
+cd agy-memory-guard
+
+# 推荐：使用 Antigravity 官方插件 CLI 安装
+agy plugin install .
+
+# 或运行仓库自带的零依赖安装脚本（复制到 ~/.gemini/config/plugins/agy-memory-guard）
+sh ./install.sh
+```
+
+如果你需要修改源码并本地热调试，可使用软链模式安装：
+
+```bash
+sh ./install.sh --link
+```
+
+### 方式三：终端单行命令从 GitHub Release 安装（无需 Git）
 
 ```bash
 PLUGIN_DIR="$HOME/.gemini/config/plugins/agy-memory-guard"
@@ -99,24 +124,25 @@ LATEST_TAG=$(curl -fsSL https://api.github.com/repos/kittors/agy-memory-guard/re
 
 curl -fsSL "https://github.com/kittors/agy-memory-guard/releases/download/${LATEST_TAG}/agy-memory-guard-${LATEST_TAG}.tar.gz" \
   | tar -xz -C "$PLUGIN_DIR" --strip-components=1
+
+agy plugin validate "$PLUGIN_DIR" --strict
 ```
 
-完成后重启 Antigravity（或在插件管理器中重新加载），即可在对话顶栏和 **设置 -> 内存守护** 中使用。
+### 启用与在 Antigravity 中打开
 
-### 方式二：从源码克隆软链安装（开发者推荐）
+1. **确认已识别并启用**：打开 Antigravity 左侧 **自定义（Customizations）**（或终端运行 `agy plugin list`），确认 **Memory Guard**（`agy-memory-guard`）处于开启状态。
+2. **拉起后台守护**：完成当前对话任务后重启一次 Antigravity，`memory-guard` Sidecar 会随客户端自动启动。
+3. **三种使用入口**：
+   - **对话顶栏快捷图标**：点击对话窗口右上角 `⋮` 左侧的芯片脉冲图标，随时展开或收起右侧 **Memory Guard** 实时监控面板。
+   - **原生设置菜单**：打开 Antigravity **设置 -> 内存守护**（位于左侧「浏览器」正下方），或点击右侧面板右上角齿轮图标直达。
+   - **自然语言 Skill**：直接在对话里说「检查当前 Antigravity 内存和句柄健康」或「帮我温和释放页面内存」，会自动调用内置 `memory-guard` 技能。
 
-```bash
-git clone https://github.com/kittors/agy-memory-guard.git
-ln -s "$(pwd)/agy-memory-guard" "$HOME/.gemini/config/plugins/agy-memory-guard"
-```
+> **关于本机调试端口（CDP）的说明**：实时内存与句柄采集、空闲会话无损归档与还原、`GOMEMLIMIT` 启动器守护、孤儿进程清理及右侧辅助监控面板开箱即用；「按窗口温和 V8 内存释放」「对话顶栏快捷图标」以及「原生设置 -> 内存守护菜单集成」需 Antigravity 开启本机 CDP 调试端口（`DevToolsActivePort`，使用 Powertools 启动器或带 `--remote-debugging-port` 启动会自动具备）。
 
-运行本地校验与全套测试：
+### 升级与卸载
 
-```bash
-cd agy-memory-guard
-npm run verify
-npm test
-```
+- **升级**：重新执行方式一或方式三覆盖插件目录（软链安装直接 `git pull` 即可）。所有个人策略（`~/.gemini/antigravity/memory-guard/config.json`）与无损归档（`~/.gemini/archive/`）均独立存放于插件目录之外，升级不会丢失任何配置或数据。
+- **卸载**：在 Antigravity **自定义 -> Memory Guard** 中直接卸载，或执行 `agy plugin uninstall agy-memory-guard` / `sh ./uninstall.sh --keep-config`（加 `--keep-config` 可保留个人策略）。卸载绝不影响原有聊天记录、归档文件和其他插件。
 
 ## 配置项参考
 
@@ -204,6 +230,8 @@ agy-memory-guard/
 ├── test/                          # 单元与集成测试（node:test）
 ├── CHANGELOG.md
 ├── LICENSE
+├── install.sh                     # 零依赖安装脚本（支持 --copy / --link）
+├── uninstall.sh                   # 安全卸载脚本（支持 --keep-config）
 ├── package.json
 └── plugin.json
 ```
