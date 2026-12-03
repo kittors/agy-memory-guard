@@ -1,0 +1,167 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump type (patch, minor, major, or custom)'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - custom
+      version:
+        description: 'Custom semantic version (X.Y.Z, used only when bump=custom)'
+        required: false
+        default: ''
+        type: string
+      prerelease:
+        description: 'Mark GitHub Release as prerelease'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Bump Version & Create Tag
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Bump manifests, verify, commit, and tag
+        id: bump
+        run: |
+          TARGET="${{ inputs.bump }}"
+          if [ "$TARGET" = "custom" ]; then
+            if [ -z "${{ inputs.version }}" ]; then
+              echo "Custom version input is required when bump=custom"
+              exit 1
+            fi
+            TARGET="${{ inputs.version }}"
+          fi
+          node scripts/release.mjs "$TARGET" --no-git
+          VERSION=$(node -p 'JSON.parse(require("fs").readFileSync("package.json","utf8")).version')
+          TAG="v${VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json plugin.json sidecars/memory-guard/sidecar.json CHANGELOG.md
+          git commit -m "chore(release): ${TAG}"
+          git tag -a "${TAG}" -m "Release ${TAG}"
+          git push origin main
+          git push origin "${TAG}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Build & Publish GitHub Release
+    needs: prepare
+    if: always() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ needs.prepare.outputs.tag }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify release tag & run tests
+        run: |
+          node scripts/verify-release.mjs --tag "${{ steps.meta.outputs.tag }}"
+          npm test
+
+      - name: Build distributable plugin packages
+        run: |
+          npm run pack:plugin
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Generate release notes
+        id: notes
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)
+          {
+            echo "## Memory Guard ${TAG}"
+            echo ""
+            echo "Real-time memory and file-descriptor leak prevention plugin for Antigravity 2.0 on macOS."
+            echo ""
+            echo "### Quick Install (macOS)"
+            echo ""
+            echo '```bash'
+            echo 'PLUGIN_DIR="$HOME/.gemini/config/plugins/agy-memory-guard"'
+            echo 'mkdir -p "$PLUGIN_DIR"'
+            echo "curl -fsSL \"https://github.com/\${GITHUB_REPOSITORY}/releases/download/${TAG}/agy-memory-guard-${TAG}.tar.gz\" | tar -xz -C \"\$PLUGIN_DIR\" --strip-components=1"
+            echo '```'
+            echo ""
+            echo "### Changes"
+            echo ""
+            if [ -n "$PREV_TAG" ]; then
+              git log "${PREV_TAG}..${TAG}" --pretty=format:"- %s (%h)" --no-merges
+            else
+              git log "${TAG}" --pretty=format:"- %s (%h)" --no-merges -n 20
+            fi
+            echo ""
+            echo ""
+            echo "### Checksums (SHA-256)"
+            echo ""
+            echo '```text'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+          } > release-notes.md
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          TAR="dist/agy-memory-guard-${TAG}.tar.gz"
+          ZIP="dist/agy-memory-guard-${TAG}.zip"
+          SUMS="dist/SHA256SUMS.txt"
+          PRERELEASE_FLAG=""
+          if [ "${{ inputs.prerelease }}" = "true" ] || echo "$TAG" | grep -q '-'; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$TAR" "$ZIP" "$SUMS" --clobber
+            gh release edit "$TAG" --title "Memory Guard ${TAG}" --notes-file release-notes.md
+          else
+            gh release create "$TAG" "$TAR" "$ZIP" "$SUMS" \
+              --title "Memory Guard ${TAG}" \
+              --notes-file release-notes.md \
+              $PRERELEASE_FLAG
+          fi

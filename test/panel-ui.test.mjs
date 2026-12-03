@@ -21,7 +21,7 @@ test('humanize helpers translate internal identifiers and strip sensitive plugin
   assert.equal(humanizeSidecarName('swarm/swarm_board', { isOrphan: true }), '多代理协作面板（残留进程）');
 
   const pluginPage = humanizePageTarget({
-    label: 'plugin://agy-memory-guard--memory-guard-52416/?token=b01bd11b54a99',
+    label: 'plugin://agy-memory-guard--memory-guard-52416/?token=example-token-123',
     kind: 'plugin'
   });
   assert.equal(pluginPage.title, '内存守护面板');

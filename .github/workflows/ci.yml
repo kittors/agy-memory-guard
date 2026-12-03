@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-test:
+    name: Verify & Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: [20, 22]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Verify manifests, syntax, and privacy hygiene
+        run: npm run verify
+
+      - name: Run test suite
+        run: npm test
+
+  verify-package:
+    name: Verify Distributable Plugin Package
+    needs: verify-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build plugin archives
+        run: npm run pack:plugin
+
+      - name: Verify archive checksums
+        run: |
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          ls -lh
+
+      - name: Upload preview package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agy-memory-guard-dist
+          path: dist/
+          retention-days: 7

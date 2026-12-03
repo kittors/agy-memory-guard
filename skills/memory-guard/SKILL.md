@@ -32,12 +32,16 @@ Check:
 When Electron Renderer memory climbs, trigger native Chromium V8 GC via CDP without reloading any window:
 
 ```bash
-node -e '
-import("/Users/kittors/Developer/opensource/agy-memory-guard/lib/cdp-gc.mjs").then(async m => {
-  const { resolvePaths } = await import("/Users/kittors/Developer/opensource/agy-memory-guard/lib/paths.mjs");
-  const res = await m.triggerGentleRendererGc({ portFile: resolvePaths().devToolsPortFile });
-  console.log(JSON.stringify(res, null, 2));
-});
+node --input-type=module -e '
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const pluginRoot = join(homedir(), ".gemini", "config", "plugins", "agy-memory-guard");
+const { triggerGentleRendererGc } = await import(pathToFileURL(join(pluginRoot, "lib/cdp-gc.mjs")).href);
+const { resolvePaths } = await import(pathToFileURL(join(pluginRoot, "lib/paths.mjs")).href);
+const res = await triggerGentleRendererGc({ portFile: resolvePaths().devToolsPortFile });
+console.log(JSON.stringify(res, null, 2));
 '
 ```
 

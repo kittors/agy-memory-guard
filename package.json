@@ -5,8 +5,33 @@
   "license": "MIT",
   "description": "Antigravity plugin for real-time memory and file-descriptor leak prevention, lossless idle archiving, Go GOMEMLIMIT enforcement, and gentle Renderer V8 GC.",
   "author": "kittors",
+  "homepage": "https://github.com/kittors/agy-memory-guard#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kittors/agy-memory-guard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kittors/agy-memory-guard/issues"
+  },
+  "keywords": [
+    "antigravity",
+    "antigravity-plugin",
+    "memory-guard",
+    "memory-leak",
+    "file-descriptor",
+    "gomemlimit",
+    "macos",
+    "sidecar"
+  ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "verify": "node scripts/verify-release.mjs",
+    "pack:plugin": "node scripts/pack-plugin.mjs",
+    "release": "node scripts/release.mjs",
+    "release:patch": "node scripts/release.mjs patch",
+    "release:minor": "node scripts/release.mjs minor",
+    "release:major": "node scripts/release.mjs major",
+    "release:dry": "node scripts/release.mjs patch --dry-run",
     "start": "node sidecars/memory-guard/main.mjs"
   },
   "engines": {
