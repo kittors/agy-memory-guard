@@ -57,6 +57,23 @@ test('startSidecarServer enforces token auth, serves UI/health, and handles conf
 
     const html = await fetch(`http://127.0.0.1:${server.port}/`).then(r => r.text());
     assert.match(html, /Memory Guard/);
+    assert.match(html, /role="tablist"/);
+    assert.match(html, /data-tab="overview"/);
+    assert.match(html, /data-tab="processes"/);
+    assert.match(html, /data-tab="governance"/);
+    assert.match(html, /data-icon="refresh-cw"/);
+    assert.match(html, /data-icon="settings"/);
+    assert.doesNotMatch(html, /id="btn-theme"/);
+    assert.match(html, /sn-seg/);
+    assert.match(html, /sn-switch/);
+    assert.doesNotMatch(html, /<select\b/i);
+    assert.doesNotMatch(html, /linear-gradient|radial-gradient/i);
+    assert.doesNotMatch(html, /一键|智能|赋能|极致/);
+    assert.doesNotMatch(html, /window\.confirm/);
+    // Validate inline script parses cleanly with zero syntax errors
+    const scriptMatch = html.match(/<script>\s*([\s\S]*?)<\/script>/);
+    assert.ok(scriptMatch && scriptMatch[1], 'inline script should exist');
+    assert.doesNotThrow(() => new Function(scriptMatch[1]), 'inline script must parse cleanly');
 
     const unauth = await fetch(`http://127.0.0.1:${server.port}/api/state`);
     assert.equal(unauth.status, 401);

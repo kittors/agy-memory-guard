@@ -5,6 +5,7 @@ import { createConfigStore } from '../../lib/config.mjs';
 import { createGuardService } from '../../lib/guard-service.mjs';
 import { startSidecarServer } from '../../lib/panel-ui.mjs';
 import { resolvePaths } from '../../lib/paths.mjs';
+import { createTitlebarBridge } from '../../lib/titlebar-bridge.mjs';
 
 const PKG_VERSION = (() => {
   try {
@@ -64,7 +65,14 @@ async function main() {
     configStore
   });
 
+  const titlebarBridge = createTitlebarBridge({
+    portFile: paths.devToolsPortFile,
+    getStatusSummary: () => guardService.getLatestSummary(),
+    version: VERSION
+  });
+
   guardService.start();
+  titlebarBridge.start();
 
   let closing = false;
   let stopParentWatch = () => {};
@@ -75,7 +83,10 @@ async function main() {
     guardService.stop();
     const forceTimer = setTimeout(() => process.exit(0), 1500);
     forceTimer.unref?.();
-    await server.close().catch(() => {});
+    await Promise.allSettled([
+      titlebarBridge.stop(),
+      server.close()
+    ]);
     process.exit(0);
   };
 

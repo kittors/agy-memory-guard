@@ -1,18 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <defs>
-    <linearGradient id="mg-shield" x1="20" y1="14" x2="108" y2="114" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10B981"/>
-      <stop offset="55%" stop-color="#0EA5E9"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
-    <linearGradient id="mg-core" x1="40" y1="36" x2="88" y2="92" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ECFDF5"/>
-      <stop offset="100%" stop-color="#DBEAFE"/>
-    </linearGradient>
-  </defs>
-  <path d="M64 14L24 30V61C24 87.5 41.2 108.4 64 114C86.8 108.4 104 87.5 104 61V30L64 14Z" fill="url(#mg-shield)"/>
-  <path d="M64 23L32 36V61C32 82.6 45.8 99.7 64 104.8C82.2 99.7 96 82.6 96 61V36L64 23Z" fill="#0F172A" fill-opacity="0.22"/>
-  <rect x="44" y="44" width="40" height="36" rx="8" fill="url(#mg-core)" fill-opacity="0.96"/>
-  <path d="M51 64H57L60.5 55L66.5 71L70.5 61H77" stroke="#0284C7" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M52 38V44M64 38V44M76 38V44M52 80V86M64 80V86M76 80V86M38 54H44M38 70H44M84 54H90M84 70H90" stroke="#E0F2FE" stroke-width="3.6" stroke-linecap="round"/>
+  <rect x="10" y="10" width="108" height="108" rx="28" fill="#1D1D1F"/>
+  <rect x="11" y="11" width="106" height="106" rx="27" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="2"/>
+  <g stroke="#F5F5F7" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 26V38M64 26V38M76 26V38M52 90V102M64 90V102M76 90V102M26 52H38M26 64H38M26 76H38M90 52H102M90 64H102M90 76H102" stroke-opacity="0.52"/>
+    <rect x="38" y="38" width="52" height="52" rx="13"/>
+    <path d="M47 64H56.5L61 53L67 75L71.5 64H81"/>
+  </g>
 </svg>
