@@ -5,7 +5,7 @@ import { createConfigStore } from '../../lib/config.mjs';
 import { createGuardService } from '../../lib/guard-service.mjs';
 import { startSidecarServer } from '../../lib/panel-ui.mjs';
 import { resolvePaths } from '../../lib/paths.mjs';
-import { createTitlebarBridge } from '../../lib/titlebar-bridge.mjs';
+import { buildPluginSidecarUrl, createTitlebarBridge } from '../../lib/titlebar-bridge.mjs';
 
 const PKG_VERSION = (() => {
   try {
@@ -68,7 +68,10 @@ async function main() {
   const titlebarBridge = createTitlebarBridge({
     portFile: paths.devToolsPortFile,
     getStatusSummary: () => guardService.getLatestSummary(),
-    version: VERSION
+    sidecarUrl: buildPluginSidecarUrl({
+      port: server.port,
+      token: process.env.ANTIGRAVITY_SIDECAR_UI_TOKEN || ''
+    })
   });
 
   guardService.start();
